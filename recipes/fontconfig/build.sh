@@ -14,18 +14,6 @@ build_fontconfig() {
     verify_sha256 "${SOURCES}/fontconfig-${VERSION}.tar.gz" "${SHA256}"
     cd "$WORK" && tar xf "${SOURCES}/fontconfig-${VERSION}.tar.gz"
 
-    # src/fccache.c line ~964 has `if (fd_stat->st_size > INTPTR_MAX || ...)`.
-    # Our cross gcc 15.2's bundled <stdint.h> doesn't propagate INTPTR_MAX
-    # into the cpp expression context for this Solaris 7 target, and prepending
-    # `#define INTPTR_MAX ...` at the top of fccache.c didn't take effect
-    # (some include in the chain seems to undefine it).  Source-replace the
-    # token directly with a literal — bulletproof against any preprocessor
-    # interference.
-    local fccache_c="${WORK}/fontconfig-${VERSION}/src/fccache.c"
-    if [ -f "${fccache_c}" ]; then
-        sed -i 's|fd_stat->st_size > INTPTR_MAX|fd_stat->st_size > ((off_t)2147483647L)|' "${fccache_c}"
-    fi
-
     # Solaris 7 has libintl with dcgettext (verified by libsolcompat's
     # linker search chain).  ac_cv_func_dcgettext=yes is preset in the
     # shared sst-config.cache — autoconf's run-test would fail when
