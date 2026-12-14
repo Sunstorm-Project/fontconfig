@@ -14,18 +14,22 @@ build_fontconfig() {
     verify_sha256 "${SOURCES}/fontconfig-${VERSION}.tar.gz" "${SHA256}"
     cd "$WORK" && tar xf "${SOURCES}/fontconfig-${VERSION}.tar.gz"
 
-    # Solaris 7 has libintl with dcgettext (verified by libsolcompat's
-    # linker search chain).  ac_cv_func_dcgettext=yes is preset in the
-    # shared sst-config.cache — autoconf's run-test would fail when
-    # cross-compiling, so we preseed the answer globally.  Link
-    # against system libintl for NLS support.
+    # Match the GNU gettext ABI used by GLib and Cairo on Solaris 7.
+    local intl="${SYSROOT}${PREFIX}/lib/libintl.so"
+    test -f "$intl" || die "Missing staged GNU gettext library"
     std_cross_build fontconfig "${WORK}/fontconfig-${VERSION}" "$staging_destination" \
         --disable-static \
         --disable-docs \
         --with-default-fonts=/usr/openwin/lib/X11/fonts \
         --with-cache-dir=/var/cache/fontconfig \
         --enable-libxml2=no \
-        LIBS="${COMMON_LIBS} -lintl"
+        LIBS="${COMMON_LIBS} $intl"
+
+    local needed
+    needed=$("${TARGET}-readelf" -d "${staging_destination}${PREFIX}/lib/libfontconfig.so") || return 1
+    if [[ "$needed" != *"[libintl.so.8]"* || "$needed" == *"[libintl.so.1]"* ]]; then
+        die "Fontconfig requires the staged GNU gettext ABI"
+    fi
 
     # Stage for downstream (Qt needs fontconfig)
     cp -rP "${staging_destination}${PREFIX}/lib"/libfontconfig.* "${SYSROOT}${PREFIX}/lib/" 2>/dev/null || true
