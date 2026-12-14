@@ -23,11 +23,12 @@ build_fontconfig() {
     test -f "$intl" || die "Missing staged GNU gettext library"
     std_cross_build fontconfig "${WORK}/fontconfig-${VERSION}" "$staging_destination" \
         --disable-static \
+        --disable-rpath \
         --disable-docs \
         --with-default-fonts=/usr/openwin/lib/X11/fonts \
         --with-cache-dir=/var/cache/fontconfig \
         --enable-libxml2=no \
-        LIBS="${COMMON_LIBS} $iconv $intl"
+        LIBS="${COMMON_LIBS} -Wl,--no-as-needed,-l:libiconv.so.2,-l:libintl.so.8"
 
     local needed
     needed=$("${TARGET}-readelf" -d "${staging_destination}${PREFIX}/lib/libfontconfig.so") || return 1
