@@ -16,6 +16,10 @@ build_fontconfig() {
 
     # Match the GNU gettext ABI used by GLib and Cairo on Solaris 7.
     local intl="${SYSROOT}${PREFIX}/lib/libintl.so"
+    # Older Sunstorm gettext lacks an RPATH for its iconv dependency.
+    # Solaris 7 searches the immediate caller's path, so load iconv directly.
+    local iconv="${SYSROOT}${PREFIX}/lib/libiconv.so"
+    test -f "$iconv" || die "Missing staged GNU iconv library"
     test -f "$intl" || die "Missing staged GNU gettext library"
     std_cross_build fontconfig "${WORK}/fontconfig-${VERSION}" "$staging_destination" \
         --disable-static \
@@ -23,10 +27,12 @@ build_fontconfig() {
         --with-default-fonts=/usr/openwin/lib/X11/fonts \
         --with-cache-dir=/var/cache/fontconfig \
         --enable-libxml2=no \
-        LIBS="${COMMON_LIBS} $intl"
+        LIBS="${COMMON_LIBS} $iconv $intl"
 
     local needed
     needed=$("${TARGET}-readelf" -d "${staging_destination}${PREFIX}/lib/libfontconfig.so") || return 1
+    [[ "$needed" != *"$SYSROOT"* ]] || die "Fontconfig embeds the build sysroot"
+    [[ "$needed" == *"[libiconv.so.2]"* ]] || die "Fontconfig needs GNU iconv at runtime"
     if [[ "$needed" != *"[libintl.so.8]"* || "$needed" == *"[libintl.so.1]"* ]]; then
         die "Fontconfig requires the staged GNU gettext ABI"
     fi
