@@ -1,7 +1,7 @@
 PKG="SSTfcfg"
 NAME="fontconfig - Font configuration and matching library"
 ARCH="sparc"
-VERSION="2.15.0,REV=1"
+VERSION="2.17.1,REV=2"
 CATEGORY="library"
 VENDOR="Sunstorm Project"
 BASEDIR="/opt/sst"

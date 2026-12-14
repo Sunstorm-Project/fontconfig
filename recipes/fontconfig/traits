@@ -11,3 +11,4 @@ mp_candidate=no
 large_locality_sensitive=no
 vis_beneficial=no
 expected_outputs=binary,data,headers,library
+package_revision=2
